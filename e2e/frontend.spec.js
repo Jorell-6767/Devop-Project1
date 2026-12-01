@@ -1,41 +1,28 @@
-import { test, expect } from '@playwright/test';
-import fs from 'fs/promises';
-import path from 'path';
-const BASE_URL = 'http://localhost:5050';
-const RESOURCES_FILE = path.resolve('utils/resources.json');
-test.beforeEach(async () => {
-  const initialData = [
-    {
-      id: 'kb-chromium',
-      name: 'Keyboard-chromium',
-      location: 'Room 101',
-      description: 'Wireless keyboard',
-      owner: 'admin@example.com',
-    },
-    {
-      id: 'mn-chromium',
-      name: 'Monitor-chromium',
-      location: 'Room 101',
-      description: 'HP Monitor',
-      owner: 'admin@example.com',
-    },
-    {
-      id: 'lt-chromium',
-      name: 'Laptop-chromium',
-      location: 'Room 101',
-      description: 'Dell Laptop',
-      owner: 'admin@example.com',
-    },
-  ];
-  await fs.writeFile(
-    RESOURCES_FILE,
-    JSON.stringify(initialData, null, 2),
-    'utf-8',
-  );
-  console.log('resources.json initialized');
-});
 test.describe('Resource Mgmt CRUD Frontend Tests', () => {
   test('Create Resource', async ({ page }) => {
-    // Test implementation goes here
+    await page.goto(BASE_URL);
+    const resourceName = 'Projector-chromium';
+    // Open the Add Resource modal
+    await page.locator('button:has-text("Add Resource")').click();
+    // Fill in the resource details
+    await page.locator('#name').fill(resourceName);
+    await page.locator('#location').fill('Room 101');
+    await page.locator('#description').fill('HD Projector');
+    await page.locator('#owner').fill('admin@example.com');
+    // Accept the confirmation dialog when it appears
+    page.once('dialog', dialog => dialog.accept());
+    // Submit the new resource
+    await page.locator('button:has-text("Add New Resource")').click();
+    // Wait for the modal to close
+    await page.locator('#resourceModal').waitFor({
+      state: 'hidden',
+      timeout: 10000,
+    });
+    // Locate the newly created resource in the table
+    const row = page.locator('#tableContent tr', {
+      hasText: resourceName,
+    });
+    // Verify that the new resource is displayed
+    await expect(row).toBeVisible();
   });
 });
